@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Multi Agent Code Governance MVP</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f5f7fb; color: #1f2937; }
+    header { background: #111827; color: white; padding: 20px 32px; }
+    main { padding: 24px 32px; }
+    .card { background: white; border-radius: 12px; padding: 18px; margin-bottom: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .metric { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
+    .metric b { font-size: 24px; display: block; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #e5e7eb; text-align: left; padding: 10px; font-size: 14px; }
+    th { background: #f9fafb; }
+    .HIGH { color: #dc2626; font-weight: bold; }
+    .MEDIUM { color: #d97706; font-weight: bold; }
+    .LOW { color: #059669; font-weight: bold; }
+    pre { background: #111827; color: #d1d5db; padding: 14px; border-radius: 10px; overflow: auto; }
+    input { width: 70%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+    button { padding: 10px 16px; border: 0; background: #2563eb; color: white; border-radius: 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<header>
+  <h2>多 Agent 代码治理 MVP</h2>
+  <div>分析、拆分、执行、验证、整合的最小闭环演示</div>
+</header>
+<main>
+  <div class="card">
+    <form method="post" action="/run">
+      <input name="repo_path" value="{{ repo_path }}" />
+      <button type="submit">运行治理流程</button>
+    </form>
+  </div>
+
+  <div class="grid">
+    <div class="metric">扫描模块<b>{{ result.summary.scanned_modules }}</b></div>
+    <div class="metric">风险模块<b>{{ result.summary.risk_modules }}</b></div>
+    <div class="metric">任务数量<b>{{ result.summary.tasks }}</b></div>
+    <div class="metric">是否可合并<b>{{ "是" if result.mergeable else "否" }}</b></div>
+  </div>
+
+  <div class="card">
+    <h3>分析 Agent 输出</h3>
+    <table>
+      <tr><th>模块</th><th>风险分</th><th>等级</th><th>原因</th></tr>
+      {% for r in result.risks %}
+      <tr>
+        <td>{{ r.module }}</td>
+        <td>{{ r.risk_score }}</td>
+        <td class="{{ r.risk_level }}">{{ r.risk_level }}</td>
+        <td>{{ r.reasons }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>任务拆分 Agent 输出</h3>
+    <table>
+      <tr><th>ID</th><th>模块</th><th>类型</th><th>优先级</th><th>描述</th></tr>
+      {% for t in result.tasks %}
+      <tr>
+        <td>{{ t.id }}</td>
+        <td>{{ t.module }}</td>
+        <td>{{ t.task_type }}</td>
+        <td>{{ t.priority }}</td>
+        <td>{{ t.description }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>执行 Agent 输出</h3>
+    {% for e in result.execution %}
+      <p><b>{{ e.task_id }}</b> {{ e.summary }}</p>
+      <pre>{{ e.diff }}</pre>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h3>验证 Agent 输出</h3>
+    <table>
+      <tr><th>任务</th><th>模块</th><th>是否通过</th><th>单测数</th><th>覆盖率</th><th>说明</th></tr>
+      {% for v in result.validation %}
+      <tr>
+        <td>{{ v.task_id }}</td>
+        <td>{{ v.module }}</td>
+        <td>{{ "通过" if v.passed else "失败" }}</td>
+        <td>{{ v.unit_tests }}</td>
+        <td>{{ v.coverage_after }}%</td>
+        <td>{{ v.message }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>整合 Agent 生成 PR</h3>
+    <pre>{{ result }}</pre>
+  </div>
+</main>
+</body>
+</html>
